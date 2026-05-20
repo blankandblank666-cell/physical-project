@@ -1,5 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
+<script>
+  window.MathJax = {
+    tex: {
+      inlineMath: [['\\(', '\\)']],
+      displayMath: [['\\[', '\\]']]
+    },
+    svg: {
+      fontCache: 'global'
+    }
+  };
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -198,20 +210,21 @@
       background: rgba(255,255,255,0.06);
     }
 
+    
     .formula {
-      padding: 14px 16px;
+      padding: 18px 20px;
       border-radius: 16px;
-      border: 1px solid rgba(90,215,255,0.18);
+      border: 1px solid rgba(90,215,255,0.22);
       background: rgba(90,215,255,0.07);
       margin: 14px 0;
+      color: #f3fbff;
+      font-size: 20px;
+      overflow-x: auto;
     }
 
-    .formula code {
-      color: #eafaff;
-      font-size: 15px;
-      white-space: normal;
+    .formula mjx-container {
+        margin: 0 !important;
     }
-
     .stats {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -328,7 +341,9 @@
           <input id="phaseSlider" type="range" min="-3.14" max="3.14" step="0.01" value="0" />
         </label>
         <button id="waveToggle">Pause animation</button>
-        <div class="formula"><code>p(r,t) = p₀ cos(ωt − kr + φ)</code></div>
+        <div class="formula">\[
+          p(r,t)=p_0\cos(\omega t-kr+\varphi)
+          \]</div>
         <p class="hint">Higher frequency makes the wave oscillate faster. Larger amplitude makes the pressure variation stronger.</p>
       </aside>
     </section>
@@ -359,7 +374,9 @@
           <input id="sourcePhaseSlider" type="range" min="-3.14" max="3.14" step="0.01" value="0" />
         </label>
         <button class="ghost-btn" id="resetInterference">Reset settings</button>
-        <div class="formula"><code>I = 4I₀ cos²[π(r₂ − r₁) / λ]</code></div>
+        <div class="formula">\[
+          I=4I_0\cos\left[\frac{\pi(r_2-r_1)}{\lambda}\right]^2
+          \]</div>
         <div class="stats">
           <div class="stat">r₁ <b id="r1Value">—</b></div>
           <div class="stat">r₂ <b id="r2Value">—</b></div>
