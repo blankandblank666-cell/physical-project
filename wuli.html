@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sound Wave Detection and Interference Visualisation</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --panel: #0f1d31;
+      --panel-2: #12243c;
+      --text: #edf5ff;
+      --muted: #a9bdd6;
+      --accent: #5ad7ff;
+      --accent-2: #ffd166;
+      --line: rgba(255,255,255,0.12);
+      --shadow: 0 20px 60px rgba(0,0,0,0.28);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(90, 215, 255, 0.22), transparent 34%),
+        radial-gradient(circle at 80% 20%, rgba(255, 209, 102, 0.14), transparent 28%),
+        var(--bg);
+      line-height: 1.6;
+    }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 56px 22px 26px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(255,255,255,0.04);
+      font-size: 14px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(36px, 6vw, 68px);
+      line-height: 1.02;
+      letter-spacing: -0.05em;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: clamp(25px, 3vw, 36px);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 20px;
+    }
+
+    p { color: var(--muted); margin: 0 0 14px; }
+
+    .lead {
+      margin-top: 20px;
+      font-size: 18px;
+      max-width: 720px;
+    }
+
+    .hero-card, .panel, .mini-card {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,0.065), rgba(255,255,255,0.035));
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+    }
+
+    .hero-card {
+      padding: 24px;
+    }
+
+    .flow {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .flow span {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.055);
+      color: #dfefff;
+      border: 1px solid rgba(255,255,255,0.08);
+      font-size: 14px;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 22px 70px;
+    }
+
+    section {
+      margin-top: 30px;
+    }
+
+    .panel {
+      padding: 24px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      background: rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 18px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      min-height: 260px;
+    }
+
+    #waveCanvas { height: 320px; }
+    #interferenceCanvas { height: 460px; cursor: crosshair; }
+    #echoCanvas { height: 280px; }
+
+    .control-box {
+      display: grid;
+      gap: 16px;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: #dcecff;
+      font-size: 14px;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: #06101f;
+      background: linear-gradient(135deg, var(--accent), #95f0ff);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+
+    .ghost-btn {
+      color: var(--text);
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.06);
+    }
+
+    .formula {
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(90,215,255,0.18);
+      background: rgba(90,215,255,0.07);
+      margin: 14px 0;
+    }
+
+    .formula code {
+      color: #eafaff;
+      font-size: 15px;
+      white-space: normal;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .stat {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.055);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .stat b {
+      display: block;
+      color: var(--text);
+      font-size: 18px;
+      margin-top: 2px;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+      border-left: 3px solid var(--accent-2);
+      padding-left: 12px;
+      margin-top: 12px;
+    }
+
+    .apps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .mini-card {
+      padding: 18px;
+      box-shadow: none;
+      background: rgba(255,255,255,0.045);
+    }
+
+    .mini-card .icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    footer {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 22px 36px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .hero, .two-col { grid-template-columns: 1fr; }
+      .apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      header { padding-top: 34px; }
+      .apps, .stats { grid-template-columns: 1fr; }
+      .panel { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hero">
+      <div>
+        <div class="badge">Interactive physics visualisation</div>
+        <h1>Sound Wave Detection & Interference</h1>
+        <p class="lead">Explore how sound waves propagate, interfere, and detect distance. Change the parameters and observe the visual result directly.</p>
+      </div>
+      <div class="hero-card">
+        <h3>Project logic</h3>
+        <p>A simple path from wave theory to detection application.</p>
+        <div class="flow">
+          <span>1. Emit sound wave <strong>→</strong></span>
+          <span>2. Wave propagates <strong>→</strong></span>
+          <span>3. Waves meet and interfere <strong>→</strong></span>
+          <span>4. Echo returns <strong>→</strong></span>
+          <span>5. Distance is calculated</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel two-col" id="wave-section">
+      <div>
+        <h2>1. Wave Propagation</h2>
+        <p>A sound wave can be represented as a pressure change moving through space. The graph below shows a simplified travelling wave.</p>
+        <div class="canvas-wrap">
+          <canvas id="waveCanvas"></canvas>
+        </div>
+      </div>
+      <aside class="control-box">
+        <div>
+          <h3>Controls</h3>
+          <p>Try changing the wave properties.</p>
+        </div>
+        <label>
+          <div class="row"><span>Amplitude</span><strong id="ampValue">1.00</strong></div>
+          <input id="ampSlider" type="range" min="0.2" max="1.8" step="0.05" value="1" />
+        </label>
+        <label>
+          <div class="row"><span>Frequency</span><strong id="freqValue">2.00 Hz</strong></div>
+          <input id="freqSlider" type="range" min="0.5" max="5" step="0.1" value="2" />
+        </label>
+        <label>
+          <div class="row"><span>Initial phase</span><strong id="phaseValue">0.00π</strong></div>
+          <input id="phaseSlider" type="range" min="-3.14" max="3.14" step="0.01" value="0" />
+        </label>
+        <button id="waveToggle">Pause animation</button>
+        <div class="formula"><code>p(r,t) = p₀ cos(ωt − kr + φ)</code></div>
+        <p class="hint">Higher frequency makes the wave oscillate faster. Larger amplitude makes the pressure variation stronger.</p>
+      </aside>
+    </section>
+
+    <section class="panel two-col" id="interference-section">
+      <div>
+        <h2>2. Two-source Interference Simulator</h2>
+        <p>Two coherent sound sources can create strong and weak sound regions. Bright areas mean stronger sound; dark areas mean weaker sound.</p>
+        <div class="canvas-wrap">
+          <canvas id="interferenceCanvas"></canvas>
+        </div>
+      </div>
+      <aside class="control-box">
+        <div>
+          <h3>Interference controls</h3>
+          <p>Move the sliders and click on the map to inspect a point.</p>
+        </div>
+        <label>
+          <div class="row"><span>Wavelength λ</span><strong id="lambdaValue">1.20 m</strong></div>
+          <input id="lambdaSlider" type="range" min="0.45" max="3" step="0.05" value="1.2" />
+        </label>
+        <label>
+          <div class="row"><span>Source distance</span><strong id="sourceDistanceValue">2.40 m</strong></div>
+          <input id="sourceDistanceSlider" type="range" min="0.6" max="5" step="0.05" value="2.4" />
+        </label>
+        <label>
+          <div class="row"><span>Phase difference</span><strong id="sourcePhaseValue">0.00π</strong></div>
+          <input id="sourcePhaseSlider" type="range" min="-3.14" max="3.14" step="0.01" value="0" />
+        </label>
+        <button class="ghost-btn" id="resetInterference">Reset settings</button>
+        <div class="formula"><code>I = 4I₀ cos²[π(r₂ − r₁) / λ]</code></div>
+        <div class="stats">
+          <div class="stat">r₁ <b id="r1Value">—</b></div>
+          <div class="stat">r₂ <b id="r2Value">—</b></div>
+          <div class="stat">Path difference <b id="pathValue">—</b></div>
+          <div class="stat">Result <b id="resultValue">Click map</b></div>
+        </div>
+        <p class="hint">Constructive interference: r₂ − r₁ = kλ. Destructive interference: r₂ − r₁ = (2k + 1)λ / 2.</p>
+      </aside>
+    </section>
+
+    <section class="panel two-col" id="echo-section">
+      <div>
+        <h2>3. Echo Ranging Demo</h2>
+        <p>Sound detection often uses echo time. The wave travels to the object and then returns, so the distance is half of the total travelled distance.</p>
+        <div class="canvas-wrap">
+          <canvas id="echoCanvas"></canvas>
+        </div>
+      </div>
+      <aside class="control-box">
+        <div>
+          <h3>Ranging controls</h3>
+          <p>Change the sound speed or echo time to calculate distance.</p>
+        </div>
+        <label>
+          <div class="row"><span>Speed of sound v</span><strong id="speedValue">343 m/s</strong></div>
+          <input id="speedSlider" type="range" min="300" max="1600" step="1" value="343" />
+        </label>
+        <label>
+          <div class="row"><span>Echo time Δt</span><strong id="timeValue">40 ms</strong></div>
+          <input id="timeSlider" type="range" min="4" max="120" step="1" value="40" />
+        </label>
+        <button id="echoPing">Send sound pulse</button>
+        <div class="formula"><code>d = vΔt / 2</code></div>
+        <div class="stat">Detected distance <b id="distanceValue">6.86 m</b></div>
+        <p class="hint">This is the basic idea behind sonar, ultrasonic ranging, and many simple distance sensors.</p>
+      </aside>
+    </section>
+
+    <section class="panel" id="applications-section">
+      <h2>4. Applications</h2>
+      <p>Sound wave detection is useful because sound can reflect, travel through materials, and carry information about distance or structure.</p>
+      <div class="apps">
+        <div class="mini-card"><div class="icon">🌊</div><h3>Sonar</h3><p>Detects underwater objects using reflected sound waves.</p></div>
+        <div class="mini-card"><div class="icon">📏</div><h3>Ultrasonic Ranging</h3><p>Measures distance by recording echo time.</p></div>
+        <div class="mini-card"><div class="icon">🩺</div><h3>Medical Ultrasound</h3><p>Uses reflected sound to form internal body images.</p></div>
+        <div class="mini-card"><div class="icon">🏭</div><h3>Industrial Testing</h3><p>Finds cracks or defects inside materials.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Simplified educational model. The interference simulator assumes two coherent point sources in a 2D plane.
+  </footer>
+
+  <script>
+    const TAU = Math.PI * 2;
+
+    function setupCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function value(id) { return Number(document.getElementById(id).value); }
+    function text(id, content) { document.getElementById(id).textContent = content; }
+
+    // Wave propagation
+    const waveCanvas = document.getElementById('waveCanvas');
+    let waveRunning = true;
+    let startTime = performance.now();
+
+    function drawWave(now) {
+      const { ctx, width, height } = setupCanvas(waveCanvas);
+      const amplitude = value('ampSlider');
+      const frequency = value('freqSlider');
+      const phase = value('phaseSlider');
+      const t = waveRunning ? (now - startTime) / 1000 : (window.pausedWaveTime || 0);
+
+      if (waveRunning) window.pausedWaveTime = t;
+
+      text('ampValue', amplitude.toFixed(2));
+      text('freqValue', frequency.toFixed(2) + ' Hz');
+      text('phaseValue', (phase / Math.PI).toFixed(2) + 'π');
+
+      ctx.clearRect(0, 0, width, height);
+      const mid = height / 2;
+
+      // grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= width; x += width / 8) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+      }
+      for (let y = 0; y <= height; y += height / 6) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(width, mid); ctx.stroke();
+
+      // wave
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#5ad7ff';
+      ctx.beginPath();
+      for (let px = 0; px <= width; px++) {
+        const x = px / width;
+        const y = mid - Math.cos(TAU * (frequency * x - 0.65 * t) + phase) * amplitude * height * 0.22;
+        if (px === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+      }
+      ctx.stroke();
+
+      // travelling point
+      const dotX = ((t * 0.22) % 1) * width;
+      const dotY = mid - Math.cos(TAU * (frequency * (dotX / width) - 0.65 * t) + phase) * amplitude * height * 0.22;
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(dotX, dotY, 6, 0, TAU); ctx.fill();
+
+      requestAnimationFrame(drawWave);
+    }
+
+    document.getElementById('waveToggle').addEventListener('click', () => {
+      waveRunning = !waveRunning;
+      if (waveRunning) startTime = performance.now() - (window.pausedWaveTime || 0) * 1000;
+      document.getElementById('waveToggle').textContent = waveRunning ? 'Pause animation' : 'Play animation';
+    });
+
+    // Interference simulator
+    const interferenceCanvas = document.getElementById('interferenceCanvas');
+    let selectedPoint = null;
+
+    function palette(v) {
+      v = Math.max(0, Math.min(1, v));
+      const r = Math.round(8 + 247 * Math.pow(v, 1.4));
+      const g = Math.round(18 + 190 * v);
+      const b = Math.round(35 + 135 * (1 - Math.abs(v - 0.45)));
+      return [r, g, b];
+    }
+
+    function interferenceAt(x, y) {
+      const lambda = value('lambdaSlider');
+      const sep = value('sourceDistanceSlider');
+      const phaseDelta = value('sourcePhaseSlider');
+      const s1 = { x: -sep / 2, y: 0 };
+      const s2 = { x: sep / 2, y: 0 };
+      const r1 = Math.hypot(x - s1.x, y - s1.y) + 0.08;
+      const r2 = Math.hypot(x - s2.x, y - s2.y) + 0.08;
+      const k = TAU / lambda;
+      const p1 = Math.cos(k * r1) / Math.sqrt(r1 + 0.25);
+      const p2 = Math.cos(k * r2 + phaseDelta) / Math.sqrt(r2 + 0.25);
+      const intensity = Math.pow(p1 + p2, 2);
+      const phase = k * (r2 - r1) + phaseDelta;
+      return { r1, r2, path: r2 - r1, intensity, phase };
+    }
+
+    function drawInterference() {
+      const { ctx, width, height } = setupCanvas(interferenceCanvas);
+      const lambda = value('lambdaSlider');
+      const sep = value('sourceDistanceSlider');
+      const phaseDelta = value('sourcePhaseSlider');
+
+      text('lambdaValue', lambda.toFixed(2) + ' m');
+      text('sourceDistanceValue', sep.toFixed(2) + ' m');
+      text('sourcePhaseValue', (phaseDelta / Math.PI).toFixed(2) + 'π');
+
+      const lowRes = 230;
+      const img = ctx.createImageData(lowRes, lowRes);
+      const scale = 7.2;
+
+      for (let j = 0; j < lowRes; j++) {
+        for (let i = 0; i < lowRes; i++) {
+          const x = (i / (lowRes - 1) - 0.5) * scale;
+          const y = (j / (lowRes - 1) - 0.5) * scale;
+          const data = interferenceAt(x, y);
+          const compressed = 1 - Math.exp(-data.intensity / 1.15);
+          const [r, g, b] = palette(compressed);
+          const idx = (j * lowRes + i) * 4;
+          img.data[idx] = r;
+          img.data[idx + 1] = g;
+          img.data[idx + 2] = b;
+          img.data[idx + 3] = 255;
+        }
+      }
+
+      const temp = document.createElement('canvas');
+      temp.width = lowRes;
+      temp.height = lowRes;
+      temp.getContext('2d').putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(temp, 0, 0, width, height);
+
+      // source markers
+      function mapX(x) { return (x / scale + 0.5) * width; }
+      function mapY(y) { return (y / scale + 0.5) * height; }
+      const sy = mapY(0);
+      [-sep / 2, sep / 2].forEach((sx, index) => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(mapX(sx), sy, 8, 0, TAU); ctx.fill();
+        ctx.strokeStyle = '#06101f';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = '#06101f';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(index === 0 ? 'S1' : 'S2', mapX(sx), sy);
+      });
+
+      if (selectedPoint) {
+        const px = (selectedPoint.x / scale + 0.5) * width;
+        const py = (selectedPoint.y / scale + 0.5) * height;
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px, py, 9, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px - 14, py); ctx.lineTo(px + 14, py); ctx.moveTo(px, py - 14); ctx.lineTo(px, py + 14); ctx.stroke();
+        updatePointStats(selectedPoint.x, selectedPoint.y);
+      }
+    }
+
+    function updatePointStats(x, y) {
+      const data = interferenceAt(x, y);
+      text('r1Value', data.r1.toFixed(2) + ' m');
+      text('r2Value', data.r2.toFixed(2) + ' m');
+      text('pathValue', data.path.toFixed(2) + ' m');
+      const closeness = Math.cos(data.phase);
+      let result = 'Mixed';
+      if (closeness > 0.65) result = 'Strong';
+      if (closeness < -0.65) result = 'Weak';
+      text('resultValue', result);
+    }
+
+    interferenceCanvas.addEventListener('click', (event) => {
+      const rect = interferenceCanvas.getBoundingClientRect();
+      const scale = 7.2;
+      selectedPoint = {
+        x: ((event.clientX - rect.left) / rect.width - 0.5) * scale,
+        y: ((event.clientY - rect.top) / rect.height - 0.5) * scale
+      };
+      drawInterference();
+    });
+
+    ['lambdaSlider', 'sourceDistanceSlider', 'sourcePhaseSlider'].forEach(id => {
+      document.getElementById(id).addEventListener('input', drawInterference);
+    });
+
+    document.getElementById('resetInterference').addEventListener('click', () => {
+      document.getElementById('lambdaSlider').value = 1.2;
+      document.getElementById('sourceDistanceSlider').value = 2.4;
+      document.getElementById('sourcePhaseSlider').value = 0;
+      selectedPoint = null;
+      text('r1Value', '—'); text('r2Value', '—'); text('pathValue', '—'); text('resultValue', 'Click map');
+      drawInterference();
+    });
+
+    // Echo ranging
+    const echoCanvas = document.getElementById('echoCanvas');
+    let pulseStart = performance.now();
+
+    function drawEcho(now) {
+      const { ctx, width, height } = setupCanvas(echoCanvas);
+      const speed = value('speedSlider');
+      const ms = value('timeSlider');
+      const distance = speed * (ms / 1000) / 2;
+
+      text('speedValue', speed.toFixed(0) + ' m/s');
+      text('timeValue', ms.toFixed(0) + ' ms');
+      text('distanceValue', distance.toFixed(2) + ' m');
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= width; x += width / 8) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+      }
+
+      const detectorX = 55;
+      const maxDistance = 100;
+      const targetX = Math.min(width - 55, detectorX + (distance / maxDistance) * (width - 120));
+      const mid = height / 2;
+
+      // baseline
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(detectorX, mid); ctx.lineTo(targetX, mid); ctx.stroke();
+
+      // detector
+      ctx.fillStyle = '#5ad7ff';
+      ctx.beginPath(); ctx.arc(detectorX, mid, 18, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#06101f';
+      ctx.font = '700 12px Inter, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Tx/Rx', detectorX, mid);
+
+      // target
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(targetX - 10, mid - 45, 20, 90);
+      ctx.fillStyle = '#edf5ff';
+      ctx.font = '13px Inter, sans-serif';
+      ctx.fillText('Object', targetX, mid + 62);
+
+      // pulse animation: out and back
+      const cycle = 2200;
+      const p = ((now - pulseStart) % cycle) / cycle;
+      const outAndBack = p < 0.5 ? p * 2 : 2 - p * 2;
+      const pulseX = detectorX + (targetX - detectorX) * outAndBack;
+      ctx.strokeStyle = 'rgba(90,215,255,0.25)';
+      ctx.lineWidth = 2;
+      for (let radius = 10; radius <= 30; radius += 10) {
+        ctx.beginPath(); ctx.arc(pulseX, mid, radius, 0, TAU); ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(pulseX, mid, 6, 0, TAU); ctx.fill();
+
+      // distance label
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect((detectorX + targetX) / 2 - 62, mid - 42, 124, 26);
+      ctx.fillStyle = '#edf5ff';
+      ctx.font = '13px Inter, sans-serif';
+      ctx.fillText(distance.toFixed(2) + ' m', (detectorX + targetX) / 2, mid - 29);
+
+      requestAnimationFrame(drawEcho);
+    }
+
+    document.getElementById('echoPing').addEventListener('click', () => {
+      pulseStart = performance.now();
+    });
+    ['speedSlider', 'timeSlider'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {});
+    });
+
+    window.addEventListener('resize', () => {
+      drawInterference();
+    });
+
+    requestAnimationFrame(drawWave);
+    drawInterference();
+    requestAnimationFrame(drawEcho);
+  </script>
+</body>
+</html>
